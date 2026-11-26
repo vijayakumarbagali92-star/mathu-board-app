@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Mathu Board - Picture Communication Board</title>
+<style>
+  :root { --bg:#0b1d33; --card:#ffffff; --ink:#0b1d33; --accent:#ffd400; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family: system-ui, "Noto Sans Kannada", sans-serif; background:var(--bg); color:#fff; }
+  header { padding:10px 12px; display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; }
+  .lang button { font-size:16px; padding:8px 12px; border-radius:10px; border:2px solid var(--accent); background:transparent; color:var(--accent); font-weight:700; }
+  .lang button.on { background:var(--accent); color:var(--ink); }
+  #shown { margin:4px 12px; min-height:48px; padding:10px; background:#12305a; border-radius:12px; font-size:22px; text-align:center; }
+  main { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; padding:12px; }
+  @media (min-width:700px){ main{grid-template-columns:repeat(5,1fr);} }
+  .tile { background:var(--card); color:var(--ink); border:4px solid transparent; border-radius:18px; padding:14px 6px; text-align:center; min-height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font:inherit; }
+  .tile:active, .tile.speaking { border-color:var(--accent); background:#fff6bf; transform:scale(.97); }
+  .icon { font-size:64px; line-height:1; }
+  .kn { font-size:24px; font-weight:800; }
+  .en { font-size:16px; font-weight:600; opacity:.8; }
+  .yes { background:#c9f7c9; } .no { background:#ffd0d0; } .help { background:#ffe1a8; }
+  footer { text-align:center; font-size:12px; opacity:.7; padding:8px 12px 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ಮಾತು ಬೋರ್ಡ್ · Mathu Board</h1>
+  <div class="lang" role="group" aria-label="Voice language">
+    <button id="l-kn" class="on" onclick="setLang('kn')">ಕನ್ನಡ</button>
+    <button id="l-en" onclick="setLang('en')">English</button>
+  </div>
+</header>
+<div id="shown" aria-live="polite">Tap a picture / ಚಿತ್ರವನ್ನು ಒತ್ತಿ</div>
+<main id="board"></main>
+<footer id="note"></footer>
+
+<script>
+/* Edit this list to change icons / words. Replace "icon" with an image path
+   (e.g. "img/water.png") to use ARASAAC pictograms. */
+const NEEDS = [
+  { icon:"💧", kn:"ನೀರು",      en:"Water",    sayKn:"ನನಗೆ ನೀರು ಬೇಕು",              sayEn:"I need water" },
+  { icon:"🆘", kn:"ಸಹಾಯ",      en:"Help",     sayKn:"ದಯವಿಟ್ಟು ನನಗೆ ಸಹಾಯ ಮಾಡಿ",     sayEn:"Please help me", cls:"help" },
+  { icon:"🚻", kn:"ಶೌಚಾಲಯ",    en:"Restroom", sayKn:"ನನಗೆ ಶೌಚಾಲಯಕ್ಕೆ ಹೋಗಬೇಕು",     sayEn:"I need to use the restroom" },
+  { icon:"🍚", kn:"ಊಟ",        en:"Food",     sayKn:"ನನಗೆ ಊಟ ಬೇಕು",               sayEn:"I am hungry" },
+  { icon:"🤕", kn:"ನೋವು",      en:"Pain",     sayKn:"ನನಗೆ ನೋವಾಗುತ್ತಿದೆ",           sayEn:"I am in pain" },
+  { icon:"☕", kn:"ಚಹಾ / ಹಾಲು", en:"Tea / Milk", sayKn:"ನನಗೆ ಚಹಾ ಅಥವಾ ಹಾಲು ಬೇಕು",    sayEn:"I want tea or milk" },
+  { icon:"😴", kn:"ನಿದ್ದೆ",     en:"Sleep",    sayKn:"ನನಗೆ ನಿದ್ದೆ ಬರುತ್ತಿದೆ",        sayEn:"I am sleepy" },
+  { icon:"💊", kn:"ಔಷಧಿ",     en:"Medicine", sayKn:"ನನಗೆ ಔಷಧಿ ಬೇಕು",              sayEn:"I need my medicine" },
+  { icon:"✅", kn:"ಹೌದು",      en:"Yes",      sayKn:"ಹೌದು",                       sayEn:"Yes", cls:"yes" },
+  { icon:"❌", kn:"ಇಲ್ಲ",       en:"No",       sayKn:"ಇಲ್ಲ",                        sayEn:"No", cls:"no" }
+];
+
+let lang = localStorage.getItem("lang") || "kn";
+let voices = [];
+const synth = window.speechSynthesis;
+
+function loadVoices(){ voices = synth ? synth.getVoices() : []; updateNote(); }
+if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
+
+function pickVoice(code){
+  return voices.find(v => v.lang.replace("_","-").toLowerCase() === code.toLowerCase())
+      || voices.find(v => v.lang.toLowerCase().startsWith(code.slice(0,2).toLowerCase()));
+}
+
+function speak(item, el){
+  const text = lang === "kn" ? item.sayKn : item.sayEn;
+  const code = lang === "kn" ? "kn-IN" : "en-IN";
+  document.getElementById("shown").textContent = item.icon + "  " + text;
+  document.querySelectorAll(".tile").forEach(t => t.classList.remove("speaking"));
+  el.classList.add("speaking");
+  if (!synth) return;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = code;
+  const v = pickVoice(code);
+  if (v) u.voice = v;
+  u.rate = 0.85;
+  u.onend = () => el.classList.remove("speaking");
+  synth.speak(u);
+  if (navigator.vibrate) navigator.vibrate(30);
+}
+
+function render(){
+  const b = document.getElementById("board");
+  b.innerHTML = "";
+  NEEDS.forEach(n => {
+    const t = document.createElement("button");
+    t.className = "tile " + (n.cls || "");
+    t.setAttribute("aria-label", n.en + " / " + n.kn);
+    t.innerHTML = '<span class="icon">'+n.icon+'</span><span class="kn">'+n.kn+'</span><span class="en">'+n.en+'</span>';
+    t.onclick = () => speak(n, t);
+    b.appendChild(t);
+  });
+}
+
+function setLang(l){
+  lang = l; localStorage.setItem("lang", l);
+  document.getElementById("l-kn").classList.toggle("on", l==="kn");
+  document.getElementById("l-en").classList.toggle("on", l==="en");
+  updateNote();
+}
+
+function updateNote(){
+  const n = document.getElementById("note");
+  if (!synth) { n.textContent = "Speech not supported on this device."; return; }
+  if (lang === "kn" && !pickVoice("kn-IN"))
+    n.textContent = "Kannada voice not found. Install 'Google Text-to-speech' with Kannada voice data in phone Settings.";
+  else n.textContent = "Large buttons · High contrast · Works offline";
+}
+
+render(); setLang(lang);
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "mathu-board",
+  "version": "1.0.0",
+  "description": "Picture communication board that speaks daily needs aloud (Kannada + English)",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.1.0",
+    "@capacitor/cli": "^6.1.0",
+    "@capacitor/core": "^6.1.0"
+  }
+}
