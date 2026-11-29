@@ -5,56 +5,142 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Mathu Board - Picture Communication Board</title>
 <style>
-  :root { --bg:#0b1d33; --card:#ffffff; --ink:#0b1d33; --accent:#ffd400; }
+  :root { --bg:#0b1d33; --card:#ffffff; --ink:#0b1d33; --accent:#ffd400; --panel:#12305a; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { margin:0; font-family: system-ui, "Noto Sans Kannada", sans-serif; background:var(--bg); color:#fff; }
-  header { padding:10px 12px; display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  header { padding:10px 12px 4px; display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
   h1 { font-size:18px; margin:0; }
-  .lang button { font-size:16px; padding:8px 12px; border-radius:10px; border:2px solid var(--accent); background:transparent; color:var(--accent); font-weight:700; }
-  .lang button.on { background:var(--accent); color:var(--ink); }
-  #shown { margin:4px 12px; min-height:48px; padding:10px; background:#12305a; border-radius:12px; font-size:22px; text-align:center; }
+  .row { display:flex; gap:8px; }
+  .pill { font-size:16px; padding:8px 14px; border-radius:10px; border:2px solid var(--accent); background:transparent; color:var(--accent); font-weight:700; font-family:inherit; }
+  .pill.on { background:var(--accent); color:var(--ink); }
+  .tabs { padding:6px 12px; }
+  .tabs .pill { flex:1; font-size:18px; padding:10px 6px; }
+  #panel { position:sticky; top:0; z-index:5; background:var(--panel); margin:6px 12px; padding:10px; border-radius:14px; border:2px solid #1d4a85; }
+  #chips { display:flex; flex-wrap:wrap; gap:6px; min-height:40px; }
+  .chip { background:#fff; color:var(--ink); border:0; border-radius:999px; padding:6px 10px; font:inherit; font-size:16px; font-weight:700; display:flex; gap:6px; align-items:center; }
+  .chip small { opacity:.55; font-size:14px; }
+  #hint { opacity:.75; font-size:16px; align-self:center; }
+  #sentence { margin:8px 0; font-size:20px; font-weight:700; line-height:1.35; min-height:28px; }
+  .actions { display:flex; gap:8px; }
+  .actions button { font:inherit; font-weight:800; border-radius:12px; border:0; padding:12px 10px; font-size:18px; }
+  #speakAll { flex:1; background:var(--accent); color:var(--ink); font-size:22px; }
+  #undo, #clear { background:#2a5aa0; color:#fff; }
+  .actions button:disabled { opacity:.35; }
+  .auto { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:14px; opacity:.85; }
+  .auto input { width:20px; height:20px; }
   main { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; padding:12px; }
   @media (min-width:700px){ main{grid-template-columns:repeat(5,1fr);} }
-  .tile { background:var(--card); color:var(--ink); border:4px solid transparent; border-radius:18px; padding:14px 6px; text-align:center; min-height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font:inherit; }
-  .tile:active, .tile.speaking { border-color:var(--accent); background:#fff6bf; transform:scale(.97); }
-  .icon { font-size:64px; line-height:1; }
-  .kn { font-size:24px; font-weight:800; }
+  .tile { position:relative; background:var(--card); color:var(--ink); border:4px solid transparent; border-radius:18px; padding:14px 6px; text-align:center; min-height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font:inherit; }
+  .tile:active { border-color:var(--accent); background:#fff6bf; transform:scale(.97); }
+  .tile.sel { border-color:#1fa84f; background:#e6ffe9; }
+  .tile.sel::after { content:"✓"; position:absolute; top:6px; right:10px; font-size:24px; font-weight:900; color:#1fa84f; }
+  .icon { font-size:60px; line-height:1; }
+  .kn { font-size:23px; font-weight:800; }
   .en { font-size:16px; font-weight:600; opacity:.8; }
-  .yes { background:#c9f7c9; } .no { background:#ffd0d0; } .help { background:#ffe1a8; }
-  footer { text-align:center; font-size:12px; opacity:.7; padding:8px 12px 20px; }
+  .yes { background:#c9f7c9; } .no { background:#ffd0d0; } .help { background:#ffe1a8; } .urgent { background:#ffd6d6; }
+  footer { text-align:center; font-size:12px; opacity:.7; padding:8px 12px 24px; }
 </style>
 </head>
 <body>
 <header>
   <h1>ಮಾತು ಬೋರ್ಡ್ · Mathu Board</h1>
-  <div class="lang" role="group" aria-label="Voice language">
-    <button id="l-kn" class="on" onclick="setLang('kn')">ಕನ್ನಡ</button>
-    <button id="l-en" onclick="setLang('en')">English</button>
+  <div class="row" role="group" aria-label="Voice language">
+    <button id="l-kn" class="pill on" onclick="setLang('kn')">ಕನ್ನಡ</button>
+    <button id="l-en" class="pill" onclick="setLang('en')">English</button>
   </div>
 </header>
-<div id="shown" aria-live="polite">Tap a picture / ಚಿತ್ರವನ್ನು ಒತ್ತಿ</div>
+
+<div class="tabs row" id="tabs"></div>
+
+<section id="panel" aria-live="polite">
+  <div id="chips"></div>
+  <div id="sentence"></div>
+  <div class="actions">
+    <button id="speakAll" onclick="speakAll()">🔊 ಹೇಳಿ · Speak</button>
+    <button id="undo" onclick="undo()" aria-label="Undo">⌫</button>
+    <button id="clear" onclick="clearAll()" aria-label="Clear">✕</button>
+  </div>
+  <label class="auto"><input type="checkbox" id="auto" onchange="setAuto(this.checked)"> ಒತ್ತಿದ ತಕ್ಷಣ ಹೇಳು · Speak each picture on tap</label>
+</section>
+
 <main id="board"></main>
 <footer id="note"></footer>
 
 <script>
-/* Edit this list to change icons / words. Replace "icon" with an image path
-   (e.g. "img/water.png") to use ARASAAC pictograms. */
-const NEEDS = [
-  { icon:"💧", kn:"ನೀರು",      en:"Water",    sayKn:"ನನಗೆ ನೀರು ಬೇಕು",              sayEn:"I need water" },
-  { icon:"🆘", kn:"ಸಹಾಯ",      en:"Help",     sayKn:"ದಯವಿಟ್ಟು ನನಗೆ ಸಹಾಯ ಮಾಡಿ",     sayEn:"Please help me", cls:"help" },
-  { icon:"🚻", kn:"ಶೌಚಾಲಯ",    en:"Restroom", sayKn:"ನನಗೆ ಶೌಚಾಲಯಕ್ಕೆ ಹೋಗಬೇಕು",     sayEn:"I need to use the restroom" },
-  { icon:"🍚", kn:"ಊಟ",        en:"Food",     sayKn:"ನನಗೆ ಊಟ ಬೇಕು",               sayEn:"I am hungry" },
-  { icon:"🤕", kn:"ನೋವು",      en:"Pain",     sayKn:"ನನಗೆ ನೋವಾಗುತ್ತಿದೆ",           sayEn:"I am in pain" },
-  { icon:"☕", kn:"ಚಹಾ / ಹಾಲು", en:"Tea / Milk", sayKn:"ನನಗೆ ಚಹಾ ಅಥವಾ ಹಾಲು ಬೇಕು",    sayEn:"I want tea or milk" },
-  { icon:"😴", kn:"ನಿದ್ದೆ",     en:"Sleep",    sayKn:"ನನಗೆ ನಿದ್ದೆ ಬರುತ್ತಿದೆ",        sayEn:"I am sleepy" },
-  { icon:"💊", kn:"ಔಷಧಿ",     en:"Medicine", sayKn:"ನನಗೆ ಔಷಧಿ ಬೇಕು",              sayEn:"I need my medicine" },
-  { icon:"✅", kn:"ಹೌದು",      en:"Yes",      sayKn:"ಹೌದು",                       sayEn:"Yes", cls:"yes" },
-  { icon:"❌", kn:"ಇಲ್ಲ",       en:"No",       sayKn:"ಇಲ್ಲ",                        sayEn:"No", cls:"no" }
+function need(icon, kn, en, nKn, nEn, cls){
+  return { icon, kn, en, kind:"need", nKn, nEn, cls,
+           sayKn:"ನನಗೆ " + nKn + " ಬೇಕು", sayEn:"I need " + nEn };
+}
+function phrase(icon, kn, en, sayKn, sayEn, cls){
+  return { icon, kn, en, kind:"phrase", sayKn, sayEn, cls };
+}
+
+const YESNO = [
+  phrase("✅","ಹೌದು","Yes","ಹೌದು","Yes","yes"),
+  phrase("❌","ಇಲ್ಲ","No","ಇಲ್ಲ","No","no")
 ];
 
-let lang = localStorage.getItem("lang") || "kn";
-let voices = [];
+const DAILY = [
+  need("💧","ನೀರು","Water","ನೀರು","water"),
+  phrase("🆘","ಸಹಾಯ","Help","ದಯವಿಟ್ಟು ನನಗೆ ಸಹಾಯ ಮಾಡಿ","Please help me","help"),
+  phrase("🚻","ಶೌಚಾಲಯ","Restroom","ನನಗೆ ಶೌಚಾಲಯಕ್ಕೆ ಹೋಗಬೇಕು","I need to use the restroom"),
+  need("🍚","ಊಟ","Food","ಊಟ","food"),
+  phrase("🤕","ನೋವು","Pain","ನನಗೆ ನೋವಾಗುತ್ತಿದೆ","I am in pain"),
+  need("☕","ಚಹಾ / ಹಾಲು","Tea / Milk","ಚಹಾ ಅಥವಾ ಹಾಲು","tea or milk"),
+  phrase("😴","ನಿದ್ದೆ","Sleep","ನನಗೆ ನಿದ್ದೆ ಬರುತ್ತಿದೆ","I am sleepy"),
+  need("💊","ಔಷಧಿ","Medicine","ಔಷಧಿ","my medicine"),
+  ...YESNO
+];
+
+const HOSPITAL = [
+  need("👨‍⚕️","ವೈದ್ಯರು","Doctor","ವೈದ್ಯರು","a doctor"),
+  need("👩‍⚕️","ನರ್ಸ್","Nurse","ನರ್ಸ್","a nurse"),
+  need("💊","ಮಾತ್ರೆ","Tablets","ಮಾತ್ರೆ","my tablets"),
+  need("💉","ಇಂಜೆಕ್ಷನ್","Injection","ಇಂಜೆಕ್ಷನ್","an injection"),
+  need("💧","ನೀರು","Water","ನೀರು","water"),
+  need("🍽️","ರಾತ್ರಿ ಊಟ","Dinner","ರಾತ್ರಿ ಊಟ","dinner"),
+  need("🛏️","ಹೊದಿಕೆ","Blanket","ಹೊದಿಕೆ","a blanket"),
+  need("🌀","ಫ್ಯಾನ್","Fan","ಫ್ಯಾನ್","the fan"),
+  phrase("🤕","ತಲೆ ನೋವು","Headache","ನನಗೆ ತಲೆ ನೋವು ಇದೆ","I have a headache"),
+  phrase("😣","ಹೊಟ್ಟೆ ನೋವು","Stomach pain","ನನಗೆ ಹೊಟ್ಟೆ ನೋವು ಇದೆ","I have stomach pain"),
+  phrase("❤️","ಎದೆ ನೋವು","Chest pain","ನನಗೆ ಎದೆ ನೋವು ಇದೆ, ದಯವಿಟ್ಟು ಬೇಗ ಬನ್ನಿ","I have chest pain, please come quickly","urgent"),
+  phrase("😮","ಉಸಿರಾಟದ ತೊಂದರೆ","Breathing trouble","ನನಗೆ ಉಸಿರಾಡಲು ಕಷ್ಟವಾಗುತ್ತಿದೆ","I am having trouble breathing","urgent"),
+  phrase("😵","ತಲೆ ಸುತ್ತು","Dizzy","ನನಗೆ ತಲೆ ಸುತ್ತುತ್ತಿದೆ","I feel dizzy"),
+  phrase("🤮","ವಾಂತಿ","Vomiting","ನನಗೆ ವಾಂತಿ ಬರುತ್ತಿದೆ","I feel like vomiting"),
+  phrase("📞","ಮನೆಯವರಿಗೆ ಕರೆ","Call family","ದಯವಿಟ್ಟು ನನ್ನ ಮನೆಯವರಿಗೆ ಕರೆ ಮಾಡಿ","Please call my family"),
+  phrase("🆘","ಸಹಾಯ","Help","ದಯವಿಟ್ಟು ನನಗೆ ಸಹಾಯ ಮಾಡಿ","Please help me","help"),
+  ...YESNO
+];
+
+const TABS = {
+  daily:    { kn:"🏠 ದೈನಂದಿನ", en:"Daily",    items: DAILY },
+  hospital: { kn:"🏥 ಆಸ್ಪತ್ರೆ", en:"Hospital", items: HOSPITAL }
+};
+
+function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
+let lang = store("lang") || "kn";
+let tab  = store("tab") && TABS[store("tab")] ? store("tab") : "daily";
+let auto = store("auto") !== "0";
+let sel  = [];
+
+const $ = id => document.getElementById(id);
+const wordOf = it => lang === "kn" ? it.kn : it.en;
+const sayOf  = it => lang === "kn" ? it.sayKn : it.sayEn;
+
+const VERSION = "v3";
+function getNative(){
+  const C = window.Capacitor;
+  if (!C) return null;
+  try { if (C.Plugins && C.Plugins.TextToSpeech) return C.Plugins.TextToSpeech; } catch(e){}
+  try { if (C.registerPlugin) return C.registerPlugin("TextToSpeech"); } catch(e){}
+  return null;
+}
+const native = getNative();
+const where = window.Capacitor ? "app" : "browser";
 const synth = window.speechSynthesis;
+let voices = [];
+let nativeKn = null;
+let lastError = "";
 
 function loadVoices(){ voices = synth ? synth.getVoices() : []; updateNote(); }
 if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
@@ -64,12 +150,14 @@ function pickVoice(code){
       || voices.find(v => v.lang.toLowerCase().startsWith(code.slice(0,2).toLowerCase()));
 }
 
-function speak(item, el){
-  const text = lang === "kn" ? item.sayKn : item.sayEn;
-  const code = lang === "kn" ? "kn-IN" : "en-IN";
-  document.getElementById("shown").textContent = item.icon + "  " + text;
-  document.querySelectorAll(".tile").forEach(t => t.classList.remove("speaking"));
-  el.classList.add("speaking");
+async function checkNative(){
+  if (!native) return;
+  try { const r = await native.isLanguageSupported({ lang:"kn-IN" }); nativeKn = !!r.supported; }
+  catch(e){ nativeKn = null; }
+  updateNote();
+}
+
+function webSay(text, code){
   if (!synth) return;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
@@ -77,40 +165,120 @@ function speak(item, el){
   const v = pickVoice(code);
   if (v) u.voice = v;
   u.rate = 0.85;
-  u.onend = () => el.classList.remove("speaking");
   synth.speak(u);
-  if (navigator.vibrate) navigator.vibrate(30);
 }
 
-function render(){
-  const b = document.getElementById("board");
-  b.innerHTML = "";
-  NEEDS.forEach(n => {
-    const t = document.createElement("button");
-    t.className = "tile " + (n.cls || "");
-    t.setAttribute("aria-label", n.en + " / " + n.kn);
-    t.innerHTML = '<span class="icon">'+n.icon+'</span><span class="kn">'+n.kn+'</span><span class="en">'+n.en+'</span>';
-    t.onclick = () => speak(n, t);
-    b.appendChild(t);
+async function say(text){
+  if (!text) return;
+  const code = lang === "kn" ? "kn-IN" : "en-IN";
+  if (native){
+    try {
+      try { await native.stop(); } catch(e){}
+      await native.speak({ text, lang:code, rate:0.9, pitch:1.0, volume:1.0, category:"ambient" });
+      lastError = ""; updateNote();
+    } catch(e){
+      lastError = (e && e.message) ? e.message : String(e);
+      updateNote();
+      webSay(text, code);
+    }
+  } else {
+    webSay(text, code);
+  }
+}
+
+function joinList(a, and){
+  return a.length < 2 ? a.join("") : a.slice(0,-1).join(", ") + " " + and + " " + a[a.length-1];
+}
+function sentence(){
+  const needs  = sel.filter(i => i.kind === "need");
+  const others = sel.filter(i => i.kind !== "need");
+  const out = [];
+  if (needs.length){
+    out.push(lang === "kn"
+      ? "ನನಗೆ " + joinList(needs.map(n => n.nKn), "ಮತ್ತು") + " ಬೇಕು"
+      : "I need " + joinList(needs.map(n => n.nEn), "and"));
+  }
+  others.forEach(o => out.push(sayOf(o)));
+  return out.join(". ");
+}
+
+function tap(it){
+  if (!sel.includes(it)) sel.push(it);
+  if (auto) say(sayOf(it));
+  if (navigator.vibrate) navigator.vibrate(30);
+  renderGrid(); renderPanel();
+}
+function removeItem(it){ sel = sel.filter(x => x !== it); renderGrid(); renderPanel(); }
+function undo(){ sel.pop(); renderGrid(); renderPanel(); }
+function clearAll(){ sel = []; if (synth) synth.cancel(); renderGrid(); renderPanel(); }
+function speakAll(){ say(sentence()); }
+function setAuto(v){ auto = v; store("auto", v ? "1" : "0"); }
+
+function renderTabs(){
+  const t = $("tabs"); t.innerHTML = "";
+  Object.keys(TABS).forEach(k => {
+    const b = document.createElement("button");
+    b.className = "pill" + (k === tab ? " on" : "");
+    b.textContent = TABS[k].kn + " · " + TABS[k].en;
+    b.onclick = () => { tab = k; store("tab", k); renderTabs(); renderGrid(); };
+    t.appendChild(b);
   });
 }
 
+function renderGrid(){
+  const g = $("board"); g.innerHTML = "";
+  TABS[tab].items.forEach(it => {
+    const b = document.createElement("button");
+    b.className = "tile " + (it.cls || "") + (sel.includes(it) ? " sel" : "");
+    b.setAttribute("aria-label", it.en + " / " + it.kn);
+    b.innerHTML = '<span class="icon">' + it.icon + '</span><span class="kn">' + it.kn + '</span><span class="en">' + it.en + '</span>';
+    b.onclick = () => tap(it);
+    g.appendChild(b);
+  });
+}
+
+function renderPanel(){
+  const c = $("chips"); c.innerHTML = "";
+  if (!sel.length){
+    const h = document.createElement("span");
+    h.id = "hint";
+    h.textContent = "ಚಿತ್ರಗಳನ್ನು ಒತ್ತಿ · Tap pictures to build a message";
+    c.appendChild(h);
+  }
+  sel.forEach(it => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.innerHTML = it.icon + " " + wordOf(it) + " <small>✕</small>";
+    b.setAttribute("aria-label", "Remove " + it.en);
+    b.onclick = () => removeItem(it);
+    c.appendChild(b);
+  });
+  $("sentence").textContent = sentence();
+  ["speakAll","undo","clear"].forEach(id => $(id).disabled = !sel.length);
+}
+
 function setLang(l){
-  lang = l; localStorage.setItem("lang", l);
-  document.getElementById("l-kn").classList.toggle("on", l==="kn");
-  document.getElementById("l-en").classList.toggle("on", l==="en");
-  updateNote();
+  lang = l; store("lang", l);
+  $("l-kn").classList.toggle("on", l === "kn");
+  $("l-en").classList.toggle("on", l === "en");
+  renderPanel(); updateNote();
 }
 
 function updateNote(){
-  const n = document.getElementById("note");
-  if (!synth) { n.textContent = "Speech not supported on this device."; return; }
-  if (lang === "kn" && !pickVoice("kn-IN"))
-    n.textContent = "Kannada voice not found. Install 'Google Text-to-speech' with Kannada voice data in phone Settings.";
-  else n.textContent = "Large buttons · High contrast · Works offline";
+  const n = $("note");
+  const tag = " [" + VERSION + " · " + where + (native ? " · native-voice" : "") + "]";
+  const msg = "Kannada voice not found. Install 'Google Text-to-speech' with Kannada voice data in phone Settings → Text-to-speech.";
+  if (lastError) { n.textContent = "Voice error: " + lastError + tag; return; }
+  if (native) {
+    n.textContent = ((lang === "kn" && nativeKn === false) ? msg : "Large buttons · High contrast · Works offline") + tag;
+    return;
+  }
+  if (!synth) { n.textContent = "Speech not supported on this device." + tag; return; }
+  n.textContent = ((lang === "kn" && !pickVoice("kn-IN")) ? msg : "Large buttons · High contrast · Works offline") + tag;
 }
 
-render(); setLang(lang);
+$("auto").checked = auto;
+renderTabs(); renderGrid(); setLang(lang); checkNative();
 </script>
 </body>
 </html>
