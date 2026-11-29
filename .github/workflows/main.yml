@@ -19,6 +19,8 @@ jobs:
         run: mkdir -p www && cp index.html www/
       - run: npm install
       - run: npx cap add android
+      - name: Allow the app to find the phone's text-to-speech engine
+        run: sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries></manifest>#' android/app/src/main/AndroidManifest.xml
       - run: npx cap sync android
       - name: Build debug APK
         working-directory: android
