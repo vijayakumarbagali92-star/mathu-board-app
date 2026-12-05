@@ -15,6 +15,8 @@
   .pill.on { background:var(--accent); color:var(--ink); }
   .tabs { padding:6px 12px; }
   .tabs .pill { flex:1; font-size:18px; padding:10px 6px; }
+
+  /* sentence panel (stays visible while scrolling) */
   #panel { position:sticky; top:0; z-index:5; background:var(--panel); margin:6px 12px; padding:10px; border-radius:14px; border:2px solid #1d4a85; }
   #chips { display:flex; flex-wrap:wrap; gap:6px; min-height:40px; }
   .chip { background:#fff; color:var(--ink); border:0; border-radius:999px; padding:6px 10px; font:inherit; font-size:16px; font-weight:700; display:flex; gap:6px; align-items:center; }
@@ -28,6 +30,7 @@
   .actions button:disabled { opacity:.35; }
   .auto { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:14px; opacity:.85; }
   .auto input { width:20px; height:20px; }
+
   main { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; padding:12px; }
   @media (min-width:700px){ main{grid-template-columns:repeat(5,1fr);} }
   .tile { position:relative; background:var(--card); color:var(--ink); border:4px solid transparent; border-radius:18px; padding:14px 6px; text-align:center; min-height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font:inherit; }
@@ -38,6 +41,14 @@
   .kn { font-size:23px; font-weight:800; }
   .en { font-size:16px; font-weight:600; opacity:.8; }
   .yes { background:#c9f7c9; } .no { background:#ffd0d0; } .help { background:#ffe1a8; } .urgent { background:#ffd6d6; }
+  .sos { padding:4px 12px; }
+  #sos { flex:1; background:#d61f1f; color:#fff; border:3px solid #fff; border-radius:14px; font:inherit; font-size:22px; font-weight:900; padding:12px 8px; }
+  #callbtn, #cfg { background:#fff; color:var(--ink); border:0; border-radius:14px; font-size:24px; padding:8px 16px; }
+  #sosInfo { font-size:13px; opacity:.8; padding:0 14px; min-height:16px; }
+  #cfgBox { margin:6px 12px; padding:12px; border-radius:14px; background:var(--panel); border:2px solid var(--accent); }
+  #cfgBox[hidden] { display:none; }
+  #cfgBox input { width:100%; font:inherit; font-size:18px; padding:10px; border-radius:10px; border:0; margin:4px 0 8px; color:var(--ink); }
+  #cfgBox button { font:inherit; font-weight:800; font-size:17px; border-radius:10px; border:0; padding:10px 16px; margin-right:8px; }
   footer { text-align:center; font-size:12px; opacity:.7; padding:8px 12px 24px; }
 </style>
 </head>
@@ -49,6 +60,20 @@
     <button id="l-en" class="pill" onclick="setLang('en')">English</button>
   </div>
 </header>
+
+<div class="sos row">
+  <button id="sos" onclick="sos()">🚨 ತುರ್ತು · SOS</button>
+  <button id="callbtn" onclick="callContact()" aria-label="Call emergency contact">📞</button>
+  <button id="cfg" onclick="openCfg()" aria-label="Set emergency contact">⚙️</button>
+</div>
+<div id="sosInfo"></div>
+<div id="cfgBox" hidden>
+  <div><b>ತುರ್ತು ಸಂಪರ್ಕ · Emergency contact</b></div>
+  <input id="ecName" type="text" placeholder="ಹೆಸರು · Name (e.g. Amma)">
+  <input id="ecNum" type="tel" placeholder="ಫೋನ್ ಸಂಖ್ಯೆ · Phone number">
+  <button style="background:var(--accent);color:var(--ink)" onclick="saveCfg()">ಉಳಿಸಿ · Save</button>
+  <button style="background:#2a5aa0;color:#fff" onclick="closeCfg()">ರದ್ದು · Cancel</button>
+</div>
 
 <div class="tabs row" id="tabs"></div>
 
@@ -67,10 +92,14 @@
 <footer id="note"></footer>
 
 <script>
+/* ---------- Data: edit words / sentences / icons here ---------- */
+// A "need" is a thing the person wants (water, tablets...). Several needs are joined:
+//   "ನನಗೆ ನೀರು, ಮಾತ್ರೆ ಮತ್ತು ರಾತ್ರಿ ಊಟ ಬೇಕು"  /  "I need water, tablets and dinner"
 function need(icon, kn, en, nKn, nEn, cls){
   return { icon, kn, en, kind:"need", nKn, nEn, cls,
            sayKn:"ನನಗೆ " + nKn + " ಬೇಕು", sayEn:"I need " + nEn };
 }
+// A "phrase" is a complete sentence (pain, yes, no...).
 function phrase(icon, kn, en, sayKn, sayEn, cls){
   return { icon, kn, en, kind:"phrase", sayKn, sayEn, cls };
 }
@@ -117,6 +146,7 @@ const TABS = {
   hospital: { kn:"🏥 ಆಸ್ಪತ್ರೆ", en:"Hospital", items: HOSPITAL }
 };
 
+/* ---------- State ---------- */
 function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
 let lang = store("lang") || "kn";
 let tab  = store("tab") && TABS[store("tab")] ? store("tab") : "daily";
@@ -127,10 +157,14 @@ const $ = id => document.getElementById(id);
 const wordOf = it => lang === "kn" ? it.kn : it.en;
 const sayOf  = it => lang === "kn" ? it.sayKn : it.sayEn;
 
-const VERSION = "v3";
+/* ---------- Speech ---------- */
+// Inside the Android app we use the phone's native Text-to-Speech (Google TTS),
+// because the app's WebView often cannot speak. In a normal browser (Chrome)
+// we fall back to the Web Speech API.
+const VERSION = "v5";
 function getNative(){
   const C = window.Capacitor;
-  if (!C) return null;
+  if (!C) return null;                      // normal browser
   try { if (C.Plugins && C.Plugins.TextToSpeech) return C.Plugins.TextToSpeech; } catch(e){}
   try { if (C.registerPlugin) return C.registerPlugin("TextToSpeech"); } catch(e){}
   return null;
@@ -139,7 +173,7 @@ const native = getNative();
 const where = window.Capacitor ? "app" : "browser";
 const synth = window.speechSynthesis;
 let voices = [];
-let nativeKn = null;
+let nativeKn = null;      // null = unknown, true / false once checked
 let lastError = "";
 
 function loadVoices(){ voices = synth ? synth.getVoices() : []; updateNote(); }
@@ -179,13 +213,14 @@ async function say(text){
     } catch(e){
       lastError = (e && e.message) ? e.message : String(e);
       updateNote();
-      webSay(text, code);
+      webSay(text, code);   // last-chance fallback
     }
   } else {
     webSay(text, code);
   }
 }
 
+/* ---------- Sentence building ---------- */
 function joinList(a, and){
   return a.length < 2 ? a.join("") : a.slice(0,-1).join(", ") + " " + and + " " + a[a.length-1];
 }
@@ -214,6 +249,66 @@ function clearAll(){ sel = []; if (synth) synth.cancel(); renderGrid(); renderPa
 function speakAll(){ say(sentence()); }
 function setAuto(v){ auto = v; store("auto", v ? "1" : "0"); }
 
+/* ---------- Emergency SOS (opens a ready SMS to the saved contact) ---------- */
+function ecNumber(){
+  let n = (store("ecNum") || "").replace(/[^\d+]/g, "");
+  if (/^\d{10}$/.test(n)) n = "+91" + n;     // Indian mobile without country code
+  return n;
+}
+function updateSosInfo(){
+  const n = store("ecNum");
+  $("sosInfo").textContent = n ? "ತುರ್ತು ಸಂಪರ್ಕ: " + (store("ecName") || "") + " " + n
+                               : "ತುರ್ತು ಸಂಪರ್ಕ ಇನ್ನೂ ಇಲ್ಲ · Tap ⚙️ to set an emergency contact";
+}
+function openCfg(){ $("ecName").value = store("ecName") || ""; $("ecNum").value = store("ecNum") || ""; $("cfgBox").hidden = false; }
+function closeCfg(){ $("cfgBox").hidden = true; }
+function saveCfg(){
+  store("ecName", $("ecName").value.trim());
+  store("ecNum", $("ecNum").value.trim());
+  closeCfg(); updateSosInfo();
+}
+function sos(){
+  say(lang === "kn" ? "ಸಹಾಯ ಬೇಕು! ದಯವಿಟ್ಟು ಬೇಗ ಬನ್ನಿ" : "I need help! Please come quickly");
+  if (navigator.vibrate) navigator.vibrate([200,100,200,100,200]);
+  const num = ecNumber();
+  if (!num){ openCfg(); return; }
+  let body = "ತುರ್ತು! ನನಗೆ ಸಹಾಯ ಬೇಕು. / EMERGENCY! I need help.";
+  const extra = sentence();
+  if (extra) body += " " + extra + ".";
+  body += " - Mathu Board";
+  openSms(num, body);
+}
+function callContact(){
+  const num = ecNumber();
+  if (!num){ openCfg(); return; }
+  openDial(num);
+}
+// Inside the app we use a small native helper (SosPlugin) that opens the phone's
+// SMS / dialer app. In a normal browser we fall back to sms: / tel: links.
+function getSos(){
+  const C = window.Capacitor;
+  try { if (C && C.Plugins && C.Plugins.Sos) return C.Plugins.Sos; } catch(e){}
+  return null;
+}
+function sosStatus(t){ $("sosInfo").textContent = t; }
+async function openSms(num, body){
+  const P = getSos();
+  if (P){
+    try { await P.sms({ number:num, body:body }); sosStatus("SMS ತೆರೆಯಲಾಗಿದೆ · Send ಒತ್ತಿ"); return; }
+    catch(e){ sosStatus("SMS error: " + ((e && e.message) || e)); }
+  }
+  window.location.href = "sms:" + num + "?body=" + encodeURIComponent(body);
+}
+async function openDial(num){
+  const P = getSos();
+  if (P){
+    try { await P.dial({ number:num }); return; }
+    catch(e){ sosStatus("Call error: " + ((e && e.message) || e)); }
+  }
+  window.location.href = "tel:" + num;
+}
+
+/* ---------- Rendering ---------- */
 function renderTabs(){
   const t = $("tabs"); t.innerHTML = "";
   Object.keys(TABS).forEach(k => {
@@ -278,7 +373,7 @@ function updateNote(){
 }
 
 $("auto").checked = auto;
-renderTabs(); renderGrid(); setLang(lang); checkNative();
+renderTabs(); renderGrid(); setLang(lang); checkNative(); updateSosInfo();
 </script>
 </body>
 </html>
