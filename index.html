@@ -59,12 +59,64 @@
   #aboutCard .by { font-size:20px; font-weight:800; margin-top:14px; }
   #aboutCard .small { font-size:13px; opacity:.7; }
   #aboutCard button { margin-top:12px; font:inherit; font-weight:800; font-size:18px; border:0; border-radius:12px; padding:10px 28px; background:var(--accent); color:var(--ink); }
+
+  /* side menu (navigation drawer) */
+  #menuBtn { background:transparent; color:var(--accent); border:2px solid var(--accent); border-radius:10px; font-size:22px; line-height:1; padding:6px 12px; font-family:inherit; }
+  #scrim { position:fixed; inset:0; z-index:30; background:#0009; opacity:0; pointer-events:none; transition:opacity .2s; }
+  #scrim.open { opacity:1; pointer-events:auto; }
+  #drawer { position:fixed; top:0; bottom:0; left:0; z-index:31; width:min(84vw,340px); background:#f5f2fb; color:#2b2350; transform:translateX(-105%); transition:transform .25s ease; display:flex; flex-direction:column; overflow-y:auto; box-shadow:4px 0 24px #0008; }
+  #drawer.open { transform:none; }
+  #dHead { background:linear-gradient(135deg,#6a3df0,#f5762a); color:#fff; padding:44px 20px 20px; position:relative; flex-shrink:0; }
+  #dAvatar { width:68px; height:68px; border-radius:50%; background:#fff; color:#6a3df0; display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:900; }
+  #dHead .nm { font-size:22px; font-weight:900; margin-top:12px; }
+  #dHead .sb { font-size:14px; opacity:.9; margin-top:2px; }
+  #dClose { position:absolute; top:10px; right:10px; background:#ffffff33; color:#fff; border:0; border-radius:50%; width:36px; height:36px; font-size:18px; }
+  .dSec { font-size:12px; font-weight:800; letter-spacing:.12em; color:#8a85a3; padding:16px 20px 6px; text-transform:uppercase; }
+  .dItem { display:flex; align-items:center; gap:14px; width:100%; text-align:left; background:transparent; border:0; font:inherit; color:#4a3a9a; font-size:17px; font-weight:700; padding:13px 20px; }
+  .dItem .ic { width:30px; text-align:center; font-size:22px; }
+  .dItem .lb { flex:1; }
+  .dItem small { display:block; font-size:12px; font-weight:600; color:#8a85a3; }
+  .dItem.on { background:#e6dffa; }
+  .dItem:active { background:#ddd3f7; }
+  .dBadge { background:#e53935; color:#fff; font-size:12px; font-weight:800; border-radius:999px; padding:4px 10px; }
+  .dBadge.ok { background:#2e9e5b; }
+  .dSwitch { width:42px; height:24px; border-radius:12px; background:#c9c3de; position:relative; flex-shrink:0; }
+  .dSwitch::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:left .15s; }
+  .dSwitch.on { background:#6a3df0; } .dSwitch.on::after { left:21px; }
+  #dFoot { margin-top:auto; padding:16px 20px; font-size:12px; color:#8a85a3; }
+
+  /* logo + splash animation */
+  #splash { position:fixed; inset:0; z-index:100; background:radial-gradient(circle at 50% 40%,#1c1c1c,#000 70%); display:flex; flex-direction:column; align-items:center; justify-content:center; transition:opacity .5s; }
+  #splash.out { opacity:0; pointer-events:none; }
+  #splash svg { width:min(72vw,360px); height:auto; overflow:visible; }
+  .sStar { stroke-dasharray:1; stroke-dashoffset:1; animation:sDraw 1.5s ease-out .1s forwards; }
+  .sRing { opacity:0; transform-origin:512px 512px; transform-box:view-box; animation:sPop .8s ease-out .6s forwards; }
+  .sRing2 { opacity:0; transform-origin:512px 512px; transform-box:view-box; animation:sPop .8s ease-out .8s forwards; }
+  .sMg { opacity:0; transform-origin:512px 512px; transform-box:view-box; animation:sPop .9s ease-out 1.1s forwards; }
+  #sName { margin-top:22px; font:800 34px/1 Georgia,"Times New Roman",serif; letter-spacing:.28em; padding-left:.28em; background:linear-gradient(90deg,#fff3b0,#f2c744,#c8921a); -webkit-background-clip:text; background-clip:text; color:transparent; opacity:0; animation:sFade 1s ease-out 1.8s forwards; }
+  #sSub { margin-top:10px; font:700 15px/1 system-ui,sans-serif; letter-spacing:.7em; padding-left:.7em; color:#c8921a; opacity:0; animation:sFade 1s ease-out 2.1s forwards; }
+  @keyframes sDraw { to { stroke-dashoffset:0; } }
+  @keyframes sPop { from { opacity:0; transform:scale(.7); } to { opacity:1; transform:scale(1); } }
+  @keyframes sFade { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  @media (prefers-reduced-motion:reduce){ .sStar,.sRing,.sRing2,.sMg,#sName,#sSub { animation-duration:.01s; animation-delay:0s; } }
+  #dAvatar svg { width:100%; height:100%; }
+  #dAvatar { background:#000; border:2px solid #f2c744; padding:4px; }
+  #aboutLogo { width:110px; height:110px; border-radius:50%; background:#000; padding:6px; display:block; margin:0 auto; }
   footer { text-align:center; font-size:12px; opacity:.7; padding:8px 12px 24px; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#f2c744"/><stop offset=".7" stop-color="#c8921a"/><stop offset="1" stop-color="#7a5200"/></linearGradient><symbol id="logo" viewBox="0 0 1024 1024"><polygon points="512.0,82.0 600.0,183.6 727.0,139.6 752.4,271.6 884.4,297.0 840.4,424.0 942.0,512.0 840.4,600.0 884.4,727.0 752.4,752.4 727.0,884.4 600.0,840.4 512.0,942.0 424.0,840.4 297.0,884.4 271.6,752.4 139.6,727.0 183.6,600.0 82.0,512.0 183.6,424.0 139.6,297.0 271.6,271.6 297.0,139.6 424.0,183.6" fill="none" stroke="url(#g)" stroke-width="14" stroke-linejoin="round"/><circle cx="512" cy="512" r="300" fill="none" stroke="url(#g)" stroke-width="10"/><circle cx="512" cy="512" r="270" fill="none" stroke="url(#g)" stroke-width="4"/><path transform="translate(355.7 645) scale(0.33000 -0.33000)" d="M684 609 432 0H405L153 594V124Q153 68 173.0 48.5Q193 29 254 25V0H20V25Q78 31 94.5 45.5Q111 60 111 105V580Q111 619 94.0 633.0Q77 647 22 651V676H275L475 204L675 676H927V651Q872 647 855.5 630.0Q839 613 839 559V117Q839 64 854.0 48.0Q869 32 927 25V0H595V25Q651 30 667.5 44.0Q684 58 684 100Z" fill="url(#g)"/></symbol></defs></svg>
+<div id="splash" aria-hidden="true">
+  <svg viewBox="0 0 1024 1024"><polygon class="sStar" pathLength="1" points="512.0,82.0 600.0,183.6 727.0,139.6 752.4,271.6 884.4,297.0 840.4,424.0 942.0,512.0 840.4,600.0 884.4,727.0 752.4,752.4 727.0,884.4 600.0,840.4 512.0,942.0 424.0,840.4 297.0,884.4 271.6,752.4 139.6,727.0 183.6,600.0 82.0,512.0 183.6,424.0 139.6,297.0 271.6,271.6 297.0,139.6 424.0,183.6" fill="none" stroke="url(#g)" stroke-width="14" stroke-linejoin="round"/><circle class="sRing" cx="512" cy="512" r="300" fill="none" stroke="url(#g)" stroke-width="10"/><circle class="sRing2" cx="512" cy="512" r="270" fill="none" stroke="url(#g)" stroke-width="4"/><g class="sMg"><path transform="translate(355.7 645) scale(0.33000 -0.33000)" d="M684 609 432 0H405L153 594V124Q153 68 173.0 48.5Q193 29 254 25V0H20V25Q78 31 94.5 45.5Q111 60 111 105V580Q111 619 94.0 633.0Q77 647 22 651V676H275L475 204L675 676H927V651Q872 647 855.5 630.0Q839 613 839 559V117Q839 64 854.0 48.0Q869 32 927 25V0H595V25Q651 30 667.5 44.0Q684 58 684 100Z" fill="url(#g)"/></g></svg>
+  <div id="sName">MATHU</div>
+  <div id="sSub">BOARD</div>
+</div>
 <header>
-  <h1>ಮಾತು ಬೋರ್ಡ್ · Mathu Board</h1>
+  <div class="row" style="align-items:center">
+    <button id="menuBtn" onclick="openMenu()" aria-label="Menu">☰</button>
+    <h1>ಮಾತು ಬೋರ್ಡ್ · Mathu Board</h1>
+  </div>
   <div class="row" role="group" aria-label="Voice language">
     <button id="l-kn" class="pill on" onclick="setLang('kn')">ಕನ್ನಡ</button>
     <button id="l-en" class="pill" onclick="setLang('en')">English</button>
@@ -72,8 +124,21 @@
   </div>
 </header>
 
+<div id="scrim" onclick="closeMenu()"></div>
+<nav id="drawer" aria-label="Menu">
+  <div id="dHead">
+    <button id="dClose" onclick="closeMenu()" aria-label="Close menu">✕</button>
+    <div id="dAvatar"><svg viewBox="0 0 1024 1024"><use href="#logo"/></svg></div>
+    <div class="nm">ಮಾತು ಬೋರ್ಡ್</div>
+    <div class="sb" id="dSub">Mathu Board</div>
+  </div>
+  <div id="dBody"></div>
+  <div id="dFoot"></div>
+</nav>
+
 <div id="about" hidden onclick="if(event.target===this)showAbout(false)">
   <div id="aboutCard" role="dialog" aria-label="About">
+    <svg id="aboutLogo" viewBox="0 0 1024 1024"><use href="#logo"/></svg>
     <h2>ಮಾತು ಬೋರ್ಡ್</h2>
     <div style="font-size:18px;font-weight:700">Mathu Board</div>
     <p class="small" id="aboutVer"></p>
@@ -189,7 +254,7 @@ const sayOf  = it => lang === "kn" ? it.sayKn : it.sayEn;
 // Inside the Android app we use the phone's native Text-to-Speech (Google TTS),
 // because the app's WebView often cannot speak. In a normal browser (Chrome)
 // we fall back to the Web Speech API.
-const VERSION = "v6";
+const VERSION = "v7";
 function getNative(){
   const C = window.Capacitor;
   if (!C) return null;                      // normal browser
@@ -277,6 +342,44 @@ function clearAll(){ sel = []; if (synth) synth.cancel(); renderGrid(); renderPa
 function speakAll(){ say(sentence()); }
 function setAuto(v){ auto = v; store("auto", v ? "1" : "0"); }
 
+/* ---------- Side menu ---------- */
+function openMenu(){ renderMenu(); $("drawer").classList.add("open"); $("scrim").classList.add("open"); }
+function closeMenu(){ $("drawer").classList.remove("open"); $("scrim").classList.remove("open"); }
+function menuDo(fn){ closeMenu(); setTimeout(fn, 180); }
+function renderMenu(){
+  const TI = { daily:"🏠", hospital:"🏥" };
+  let h = "";
+  const sec = t => { h += '<div class="dSec">' + t + '</div>'; };
+  const item = (ic, kn, en, opt) => {
+    opt = opt || {};
+    return '<button class="dItem' + (opt.on ? " on" : "") + '" onclick="' + opt.act + '">' +
+      '<span class="ic">' + ic + '</span><span class="lb">' + kn + '<small>' + en + '</small></span>' + (opt.right || "") + '</button>';
+  };
+  sec("Boards · ಬೋರ್ಡ್‌ಗಳು");
+  Object.keys(TABS).forEach(k => {
+    h += item(TI[k] || "📋", TABS[k].kn.replace(/^\S+\s+/, ""), TABS[k].en, { on: k === tab, act: "menuDo(function(){selectTab('" + k + "')})" });
+  });
+  const has = !!store("ecNum");
+  sec("Safety · ಸುರಕ್ಷತೆ");
+  h += item("🚨", "ತುರ್ತು SOS", "Speak for help and open SMS", { act: "menuDo(sos)" });
+  h += item("📞", "ಕರೆ ಮಾಡಿ", "Call emergency contact", { act: "menuDo(callContact)" });
+  h += item("👤", "ತುರ್ತು ಸಂಪರ್ಕ", has ? (store("ecName") || "") + " " + store("ecNum") : "Not set yet",
+    { act: "menuDo(openCfgTop)", right: '<span class="dBadge' + (has ? " ok" : "") + '">' + (has ? "Saved" : "Set") + '</span>' });
+  sec("Voice · ಧ್ವನಿ");
+  h += item("🔤", "ಕನ್ನಡ", "Kannada voice", { on: lang === "kn", act: "setLang('kn');renderMenu()" });
+  h += item("🔠", "English", "English voice", { on: lang === "en", act: "setLang('en');renderMenu()" });
+  h += item("🔊", "ಒತ್ತಿದ ತಕ್ಷಣ ಹೇಳು", "Speak each picture on tap",
+    { act: "toggleAuto()", right: '<span class="dSwitch' + (auto ? " on" : "") + '"></span>' });
+  sec("Info · ಮಾಹಿತಿ");
+  h += item("ℹ️", "ಆ್ಯಪ್ ಬಗ್ಗೆ", "About, team and guide", { act: "menuDo(function(){showAbout(true)})" });
+  $("dBody").innerHTML = h;
+  $("dSub").textContent = "Mathu Board · " + VERSION;
+  $("dFoot").textContent = "Communication aid only. In an emergency, contact a doctor or emergency services.";
+}
+function selectTab(k){ tab = k; store("tab", k); renderTabs(); renderGrid(); window.scrollTo(0, 0); }
+function toggleAuto(){ setAuto(!auto); $("auto").checked = auto; renderMenu(); }
+function openCfgTop(){ openCfg(); window.scrollTo(0, 0); }
+
 /* ---------- About (edit your details here) ---------- */
 const ABOUT = {
   team: ["Vijayakumar Bagali", "Shreya P", "Praneeth", "Kiran"],
@@ -307,6 +410,7 @@ function updateSosInfo(){
 function openCfg(){ $("ecName").value = store("ecName") || ""; $("ecNum").value = store("ecNum") || ""; $("cfgBox").hidden = false; }
 function closeCfg(){ $("cfgBox").hidden = true; }
 function saveCfg(){
+  setTimeout(renderMenu, 0);
   store("ecName", $("ecName").value.trim());
   store("ecNum", $("ecNum").value.trim());
   closeCfg(); updateSosInfo();
@@ -418,7 +522,17 @@ function updateNote(){
 
 $("auto").checked = auto;
 renderTabs(); renderGrid(); setLang(lang); checkNative(); updateSosInfo();
+/* ---------- Splash animation ---------- */
+(function(){
+  const sp = document.getElementById("splash");
+  if (!sp) return;
+  const dur = (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ? 700 : 3200;
+  function endSplash(){ sp.classList.add("out"); setTimeout(function(){ if (sp.parentNode) sp.parentNode.removeChild(sp); }, 600); }
+  setTimeout(endSplash, dur);
+  sp.addEventListener("click", endSplash);
+})();
 </script>
 </body>
 </html>
+
 
