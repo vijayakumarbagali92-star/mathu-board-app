@@ -19,6 +19,71 @@ jobs:
         run: mkdir -p www && cp index.html www/
       - run: npm install --legacy-peer-deps
       - run: npx cap add android
+      - name: Create app icon and splash
+        run: |
+          cat > icon-bg.svg <<'ICON_EOF'
+          <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs><radialGradient id="k" cx=".5" cy=".4" r=".9"><stop offset="0" stop-color="#1c1c1c"/><stop offset="1" stop-color="#000"/></radialGradient></defs><rect width="1024" height="1024" fill="url(#k)"/></svg>
+          ICON_EOF
+          cat > icon-glyph.svg <<'ICON_EOF'
+          <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#f2c744"/><stop offset=".7" stop-color="#c8921a"/><stop offset="1" stop-color="#7a5200"/></linearGradient></defs><polygon points="512.0,82.0 600.0,183.6 727.0,139.6 752.4,271.6 884.4,297.0 840.4,424.0 942.0,512.0 840.4,600.0 884.4,727.0 752.4,752.4 727.0,884.4 600.0,840.4 512.0,942.0 424.0,840.4 297.0,884.4 271.6,752.4 139.6,727.0 183.6,600.0 82.0,512.0 183.6,424.0 139.6,297.0 271.6,271.6 297.0,139.6 424.0,183.6" fill="none" stroke="url(#g)" stroke-width="14" stroke-linejoin="round"/><circle cx="512" cy="512" r="300" fill="none" stroke="url(#g)" stroke-width="10"/><circle cx="512" cy="512" r="270" fill="none" stroke="url(#g)" stroke-width="4"/><path transform="translate(355.7 645) scale(0.33000 -0.33000)" d="M684 609 432 0H405L153 594V124Q153 68 173.0 48.5Q193 29 254 25V0H20V25Q78 31 94.5 45.5Q111 60 111 105V580Q111 619 94.0 633.0Q77 647 22 651V676H275L475 204L675 676H927V651Q872 647 855.5 630.0Q839 613 839 559V117Q839 64 854.0 48.0Q869 32 927 25V0H595V25Q651 30 667.5 44.0Q684 58 684 100Z" fill="url(#g)"/></svg>
+          ICON_EOF
+          cat > make-icons.js <<'ICON_EOF'
+          // Builds Android launcher icons and splash images from icon-bg.svg and icon-glyph.svg
+          const sharp = require('sharp');
+          const fs = require('fs');
+          const path = require('path');
+          const RES = 'android/app/src/main/res';
+          const DENS = { mdpi: [48, 108], hdpi: [72, 162], xhdpi: [96, 216], xxhdpi: [144, 324], xxxhdpi: [192, 432] };
+          
+          async function layer(file, size, scale) {
+            const inner = Math.round(size * scale);
+            const g = await sharp(file).resize(inner, inner).png().toBuffer();
+            const pad = Math.floor((size - inner) / 2);
+            return sharp(g).extend({ top: pad, bottom: size - inner - pad, left: pad, right: size - inner - pad,
+              background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+          }
+          
+          function findSplash(dir, out) {
+            if (!fs.existsSync(dir)) return out;
+            for (const n of fs.readdirSync(dir)) {
+              const p = path.join(dir, n);
+              if (fs.statSync(p).isDirectory()) findSplash(p, out);
+              else if (n === 'splash.png') out.push(p);
+            }
+            return out;
+          }
+          
+          (async () => {
+            for (const [d, [l, f]] of Object.entries(DENS)) {
+              const dir = `${RES}/mipmap-${d}`;
+              fs.mkdirSync(dir, { recursive: true });
+              await sharp('icon-bg.svg').resize(f, f).png().toFile(`${dir}/ic_launcher_bg.png`);
+              fs.writeFileSync(`${dir}/ic_launcher_foreground.png`, await layer('icon-glyph.svg', f, 0.78));
+              const bg = await sharp('icon-bg.svg').resize(l, l).png().toBuffer();
+              const sq = await sharp(bg).composite([{ input: await layer('icon-glyph.svg', l, 0.86) }]).png().toBuffer();
+              fs.writeFileSync(`${dir}/ic_launcher.png`, sq);
+              const mask = Buffer.from(`<svg width="${l}" height="${l}"><circle cx="${l / 2}" cy="${l / 2}" r="${l / 2}" fill="#fff"/></svg>`);
+              await sharp(sq).composite([{ input: mask, blend: 'dest-in' }]).png().toFile(`${dir}/ic_launcher_round.png`);
+            }
+            const xml = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n  <background android:drawable="@mipmap/ic_launcher_bg"/>\n  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n';
+            fs.mkdirSync(`${RES}/mipmap-anydpi-v26`, { recursive: true });
+            fs.writeFileSync(`${RES}/mipmap-anydpi-v26/ic_launcher.xml`, xml);
+            fs.writeFileSync(`${RES}/mipmap-anydpi-v26/ic_launcher_round.xml`, xml);
+            // black splash images with the gold emblem in the centre
+            const splashes = findSplash(RES, []);
+            for (const p of splashes) {
+              const m = await sharp(p).metadata();
+              const s = Math.round(Math.min(m.width, m.height) * 0.42);
+              const logo = await sharp('icon-glyph.svg').resize(s, s).png().toBuffer();
+              await sharp({ create: { width: m.width, height: m.height, channels: 3, background: '#000000' } })
+                .composite([{ input: logo, gravity: 'centre' }]).png().toFile(p + '.tmp');
+              fs.renameSync(p + '.tmp', p);
+            }
+            console.log('Icons created, splash images: ' + splashes.length);
+          })();
+          ICON_EOF
+          npm install --no-save sharp --legacy-peer-deps
+          node make-icons.js
       - name: Add SMS and call helper
         run: |
           D=android/app/src/main/java/com/mathuboard/app
