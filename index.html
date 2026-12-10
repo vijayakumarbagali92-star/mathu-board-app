@@ -78,6 +78,9 @@
   .dItem small { display:block; font-size:12px; font-weight:600; color:#8a85a3; }
   .dItem.on { background:#e6dffa; }
   .dItem:active { background:#ddd3f7; }
+  .dRow { cursor:default; }
+  .dBtn { border:0; border-radius:12px; width:46px; height:42px; font-size:20px; color:#fff; flex-shrink:0; }
+  .dBtn.call { background:#2e9e5b; } .dBtn.sms { background:#2a5aa0; margin-left:-6px; } .dBtn.pl { background:#6a3df0; margin-left:-6px; }
   .dBadge { background:#e53935; color:#fff; font-size:12px; font-weight:800; border-radius:999px; padding:4px 10px; }
   .dBadge.ok { background:#2e9e5b; }
   .dSwitch { width:42px; height:24px; border-radius:12px; background:#c9c3de; position:relative; flex-shrink:0; }
@@ -146,7 +149,7 @@
     <p>A picture communication board that speaks daily and hospital needs aloud in Kannada and English.</p>
     <div class="by">Developed by</div>
     <div class="by" style="margin-top:2px;font-size:19px" id="aboutName"></div>
-    <div class="by" style="font-size:16px;margin-top:12px">Guide</div>
+    <div class="by" style="font-size:16px;margin-top:12px">Guider</div>
     <div class="by" style="margin-top:0;font-size:19px" id="aboutGuide"></div>
     <p id="aboutInfo"></p>
     <p class="small">ಇದು ಸಂವಹನ ಸಹಾಯಕ ಮಾತ್ರ, ವೈದ್ಯಕೀಯ ಸಾಧನ ಅಲ್ಲ. ತುರ್ತು ಸ್ಥಿತಿಯಲ್ಲಿ ವೈದ್ಯರು ಅಥವಾ ತುರ್ತು ಸೇವೆಯನ್ನು ಸಂಪರ್ಕಿಸಿ.<br>A communication aid only, not a medical device. In an emergency, contact a doctor or emergency services.</p>
@@ -162,8 +165,7 @@
 <div id="sosInfo"></div>
 <div id="cfgBox" hidden>
   <div><b>ತುರ್ತು ಸಂಪರ್ಕ · Emergency contact</b></div>
-  <input id="ecName" type="text" placeholder="ಹೆಸರು · Name (e.g. Amma)">
-  <input id="ecNum" type="tel" placeholder="ಫೋನ್ ಸಂಖ್ಯೆ · Phone number">
+  <input id="ecNum" type="tel" placeholder="Emergency Contact · ತುರ್ತು ಸಂಪರ್ಕ">
   <button style="background:var(--accent);color:var(--ink)" onclick="saveCfg()">ಉಳಿಸಿ · Save</button>
   <button style="background:#2a5aa0;color:#fff" onclick="closeCfg()">ರದ್ದು · Cancel</button>
 </div>
@@ -254,7 +256,7 @@ const sayOf  = it => lang === "kn" ? it.sayKn : it.sayEn;
 // Inside the Android app we use the phone's native Text-to-Speech (Google TTS),
 // because the app's WebView often cannot speak. In a normal browser (Chrome)
 // we fall back to the Web Speech API.
-const VERSION = "v7";
+const VERSION = "v11";
 function getNative(){
   const C = window.Capacitor;
   if (!C) return null;                      // normal browser
@@ -346,6 +348,17 @@ function setAuto(v){ auto = v; store("auto", v ? "1" : "0"); }
 function openMenu(){ renderMenu(); $("drawer").classList.add("open"); $("scrim").classList.add("open"); }
 function closeMenu(){ $("drawer").classList.remove("open"); $("scrim").classList.remove("open"); }
 function menuDo(fn){ closeMenu(); setTimeout(fn, 180); }
+const EC_PEOPLE = [
+  { n:"Vijayakumar Bagali", t:"6363372884" },
+  { n:"Praneeth", t:"72594 79996" },
+  { n:"Kiran", t:"77603 02961" }
+];
+const EC_SERVICES = [
+  { ic:"🚑", kn:"ಆಂಬುಲೆನ್ಸ್", en:"Ambulance", t:"108" },
+  { ic:"👮", kn:"ಪೊಲೀಸ್", en:"Police", t:"100" },
+  { ic:"🚒", kn:"ಅಗ್ನಿಶಾಮಕ", en:"Fire", t:"101" },
+  { ic:"🆘", kn:"ತುರ್ತು ಸಹಾಯ", en:"All emergencies", t:"112" }
+];
 function renderMenu(){
   const TI = { daily:"🏠", hospital:"🏥" };
   let h = "";
@@ -363,15 +376,23 @@ function renderMenu(){
   sec("Safety · ಸುರಕ್ಷತೆ");
   h += item("🚨", "ತುರ್ತು SOS", "Speak for help and open SMS", { act: "menuDo(sos)" });
   h += item("📞", "ಕರೆ ಮಾಡಿ", "Call emergency contact", { act: "menuDo(callContact)" });
-  h += item("👤", "ತುರ್ತು ಸಂಪರ್ಕ", has ? (store("ecName") || "") + " " + store("ecNum") : "Not set yet",
+  h += item("👤", "ತುರ್ತು ಸಂಪರ್ಕ", has ? "Saved ✓" : "Not set yet",
     { act: "menuDo(openCfgTop)", right: '<span class="dBadge' + (has ? " ok" : "") + '">' + (has ? "Saved" : "Set") + '</span>' });
+  sec("Emergency Contacts · ತುರ್ತು ಸಂಪರ್ಕಗಳು");
+  EC_PEOPLE.forEach(p => { const n = p.t.replace(/\s/g, "");
+    h += '<div class="dItem dRow"><span class="ic">👤</span><span class="lb">' + p.n + '<small>' + p.t + '</small></span>' +
+      '<button class="dBtn call" onclick="menuDo(function(){openDial(\'' + n + '\')})" aria-label="Call ' + p.n + '">📞</button>' +
+      '<button class="dBtn sms" onclick="menuDo(function(){helpSms(\'' + n + '\')})" aria-label="SMS ' + p.n + '">💬</button>' +
+      '<button class="dBtn pl" onclick="menuDo(function(){plainSms(\'' + n + '\')})" aria-label="Plain SMS ' + p.n + '">✉️</button></div>'; });
+  sec("Emergency Services · ತುರ್ತು ಸೇವೆಗಳು");
+  EC_SERVICES.forEach(p => { h += item(p.ic, p.kn, p.en + " · " + p.t, { act: "menuDo(function(){openDial('" + p.t + "')})", right: '<span class="dBadge ok">' + p.t + '</span>' }); });
   sec("Voice · ಧ್ವನಿ");
   h += item("🔤", "ಕನ್ನಡ", "Kannada voice", { on: lang === "kn", act: "setLang('kn');renderMenu()" });
   h += item("🔠", "English", "English voice", { on: lang === "en", act: "setLang('en');renderMenu()" });
   h += item("🔊", "ಒತ್ತಿದ ತಕ್ಷಣ ಹೇಳು", "Speak each picture on tap",
     { act: "toggleAuto()", right: '<span class="dSwitch' + (auto ? " on" : "") + '"></span>' });
   sec("Info · ಮಾಹಿತಿ");
-  h += item("ℹ️", "ಆ್ಯಪ್ ಬಗ್ಗೆ", "About, team and guide", { act: "menuDo(function(){showAbout(true)})" });
+  h += item("ℹ️", "ಆ್ಯಪ್ ಬಗ್ಗೆ", "About, team and guider", { act: "menuDo(function(){showAbout(true)})" });
   $("dBody").innerHTML = h;
   $("dSub").textContent = "Mathu Board · " + VERSION;
   $("dFoot").textContent = "Communication aid only. In an emergency, contact a doctor or emergency services.";
@@ -383,7 +404,7 @@ function openCfgTop(){ openCfg(); window.scrollTo(0, 0); }
 /* ---------- About (edit your details here) ---------- */
 const ABOUT = {
   team: ["Vijayakumar Bagali", "Shreya P", "Praneeth", "Kiran"],
-  guide: "Raksha Mam",
+  guide: "Professor Raksha Mam",
   info: "East West Institute of Technology"
 };
 function showAbout(v){
@@ -404,14 +425,13 @@ function ecNumber(){
 }
 function updateSosInfo(){
   const n = store("ecNum");
-  $("sosInfo").textContent = n ? "ತುರ್ತು ಸಂಪರ್ಕ: " + (store("ecName") || "") + " " + n
+  $("sosInfo").textContent = n ? "ತುರ್ತು ಸಂಪರ್ಕ · Emergency Contact ✓"
                                : "ತುರ್ತು ಸಂಪರ್ಕ ಇನ್ನೂ ಇಲ್ಲ · Tap ⚙️ to set an emergency contact";
 }
-function openCfg(){ $("ecName").value = store("ecName") || ""; $("ecNum").value = store("ecNum") || ""; $("cfgBox").hidden = false; }
+function openCfg(){ $("ecNum").value = store("ecNum") || ""; $("cfgBox").hidden = false; }
 function closeCfg(){ $("cfgBox").hidden = true; }
 function saveCfg(){
   setTimeout(renderMenu, 0);
-  store("ecName", $("ecName").value.trim());
   store("ecNum", $("ecNum").value.trim());
   closeCfg(); updateSosInfo();
 }
@@ -426,6 +446,20 @@ function sos(){
   body += " - Mathu Board";
   openSms(num, body);
 }
+function helpSms(raw){
+  let n = (raw || "").replace(/[^\d+]/g, "");
+  if (/^\d{10}$/.test(n)) n = "+91" + n;
+  let body = "ತುರ್ತು! ನನಗೆ ಸಹಾಯ ಬೇಕು. / EMERGENCY! I need help.";
+  const extra = sentence();
+  if (extra) body += " " + extra + ".";
+  body += " - Mathu Board";
+  openSms(n, body);
+}
+function plainSms(raw){
+  let n = (raw || "").replace(/[^\d+]/g, "");
+  if (/^\d{10}$/.test(n)) n = "+91" + n;
+  openSms(n, "");
+}
 function callContact(){
   const num = ecNumber();
   if (!num){ openCfg(); return; }
@@ -436,9 +470,17 @@ function callContact(){
 function getSos(){
   const C = window.Capacitor;
   try { if (C && C.Plugins && C.Plugins.Sos) return C.Plugins.Sos; } catch(e){}
+  try { if (C && typeof C.registerPlugin === "function") return C.registerPlugin("Sos"); } catch(e){}
   return null;
 }
-function sosStatus(t){ $("sosInfo").textContent = t; }
+function sosStatus(t){
+  $("sosInfo").textContent = t;
+  let d = $("toast");
+  if (!d){ d = document.createElement("div"); d.id = "toast";
+    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:18px;z-index:200;background:#222;color:#fff;padding:12px 14px;border-radius:12px;font-weight:700;text-align:center";
+    document.body.appendChild(d); }
+  d.textContent = t; d.hidden = false; clearTimeout(d._t); d._t = setTimeout(function(){ d.hidden = true; }, 4000);
+}
 async function openSms(num, body){
   const P = getSos();
   if (P){
@@ -534,5 +576,3 @@ renderTabs(); renderGrid(); setLang(lang); checkNative(); updateSosInfo();
 </script>
 </body>
 </html>
-
-
